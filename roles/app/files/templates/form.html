@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Book Form</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<div class="container">
+
+    <h1>{{ "Edit Book" if book else "Add New Book" }}</h1>
+
+    <form method="POST">
+
+        <label>Book Title</label>
+        <input type="text"
+               name="title"
+               maxlength="200"
+               value="{{ book.title if book else '' }}"
+               required>
+
+        <label>Author</label>
+        <input type="text"
+               name="author"
+               maxlength="200"
+               value="{{ book.author if book else '' }}"
+               required>
+
+        <label>Reading Status</label>
+
+        <select name="status">
+            {% for status in statuses %}
+            <option value="{{ status }}"
+                {% if book and book.status == status %}selected{% endif %}>
+                {{ status }}
+            </option>
+            {% endfor %}
+        </select>
+
+        <button type="submit" class="btn">
+            Save Book
+        </button>
+
+        <a href="{{ url_for('index') }}">
+            Cancel
+        </a>
+
+    </form>
+
+</div>
+
+</body>
+</html>

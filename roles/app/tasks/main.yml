@@ -26,6 +26,24 @@
     mode: "0644"
   notify: Restart Flask
 
+- name: Copy HTML templates
+  ansible.builtin.copy:
+    src: templates/
+    dest: "{{ app_directory }}/templates/"
+    owner: ubuntu
+    group: ubuntu
+    mode: preserve
+  notify: Restart Flask
+
+- name: Copy CSS files
+  ansible.builtin.copy:
+    src: static/
+    dest: "{{ app_directory }}/static/"
+    owner: ubuntu
+    group: ubuntu
+    mode: preserve
+  notify: Restart Flask
+
 - name: Create Python virtual environment
   command:
     cmd: python3 -m venv {{ app_directory }}/venv
@@ -56,7 +74,20 @@
     dest: /etc/systemd/system/flask-app.service
     mode: "0644"
   notify: Restart Flask
-
+- name: Initialize books database table
+  ansible.builtin.shell: |
+    set -a
+    . {{ app_directory }}/app.env
+    set +a
+    DB_HOST="{{ db_host }}" \
+    DB_NAME="{{ db_name }}" \
+    DB_USER="{{ db_user }}" \
+    {{ app_directory }}/venv/bin/python -c \
+    "from app import initialize_database; initialize_database()"
+  args:
+    chdir: "{{ app_directory }}"
+  changed_when: false
+  no_log: true
 - name: Enable and start Flask service
   systemd:
     name: flask-app
