@@ -1,0 +1,5 @@
+---
+postgres_port: 5432
+
+postgresql_conf_path: /etc/postgresql/18/main/postgresql.conf
+postgresql_hba_path: /etc/postgresql/18/main/pg_hba.conf

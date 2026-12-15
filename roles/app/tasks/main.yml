@@ -1,0 +1,65 @@
+---
+- name: Install Python packages
+  apt:
+    name:
+      - python3
+      - python3-pip
+      - python3-venv
+      - libpq-dev
+    state: present
+    update_cache: yes
+
+- name: Create application directory
+  file:
+    path: "{{ app_directory }}"
+    state: directory
+    owner: ubuntu
+    group: ubuntu
+    mode: "0755"
+
+- name: Copy Flask application
+  copy:
+    src: app.py
+    dest: "{{ app_directory }}/app.py"
+    owner: ubuntu
+    group: ubuntu
+    mode: "0644"
+  notify: Restart Flask
+
+- name: Create Python virtual environment
+  command:
+    cmd: python3 -m venv {{ app_directory }}/venv
+    creates: "{{ app_directory }}/venv/bin/python"
+
+- name: Install Flask, Gunicorn and PostgreSQL driver
+  pip:
+    name:
+      - flask
+      - gunicorn
+      - psycopg2-binary
+    virtualenv: "{{ app_directory }}/venv"
+
+- name: Create application environment file
+  copy:
+    dest: "{{ app_directory }}/app.env"
+    content: |
+      DB_PASSWORD={{ lookup('env', 'DB_PASSWORD') }}
+    owner: ubuntu
+    group: ubuntu
+    mode: "0600"
+  no_log: true
+  notify: Restart Flask
+
+- name: Install Flask systemd service
+  template:
+    src: flask-app.service.j2
+    dest: /etc/systemd/system/flask-app.service
+    mode: "0644"
+  notify: Restart Flask
+
+- name: Enable and start Flask service
+  systemd:
+    name: flask-app
+    daemon_reload: yes
+    enabled: yes
+    state: started

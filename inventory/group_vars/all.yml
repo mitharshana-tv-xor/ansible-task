@@ -1,0 +1,9 @@
+---
+app_port: 5000
+
+db_name: bookdb
+db_user: bookuser
+
+app_directory: /opt/three-tier-app
+
+db_host: "{{ hostvars[groups['db'][0]]['db_private_ip'] }}"

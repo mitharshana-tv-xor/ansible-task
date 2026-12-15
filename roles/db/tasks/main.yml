@@ -1,0 +1,50 @@
+---
+- name: Install ACL for Ansible privilege escalation
+  ansible.builtin.apt:
+    name: acl
+    state: present
+    update_cache: yes
+- name: Install PostgreSQL packages
+  apt:
+    name:
+      - postgresql
+      - postgresql-contrib
+      - python3-psycopg2
+    state: present
+    update_cache: yes
+
+- name: Start PostgreSQL
+  service:
+    name: postgresql
+    state: started
+    enabled: yes
+
+- name: Create application database user
+  become: true
+  become_user: postgres
+  community.postgresql.postgresql_user:
+    name: "{{ db_user }}"
+    password: "{{ lookup('env', 'DB_PASSWORD') }}"
+    role_attr_flags: LOGIN
+  vars:
+    ansible_common_remote_group: postgres
+  no_log: true
+
+- name: Create application database
+  become_user: postgres
+  community.postgresql.postgresql_db:
+    name: "{{ db_name }}"
+    owner: "{{ db_user }}"
+
+- name: Configure PostgreSQL listening address
+  lineinfile:
+    path: "{{ postgresql_conf_path }}"
+    regexp: "^#?listen_addresses\\s*="
+    line: "listen_addresses = '*'"
+  notify: Restart PostgreSQL
+- name: Allow application server to connect
+  lineinfile:
+    path: "{{ postgresql_hba_path }}"
+    line: "host {{ db_name }} {{ db_user }} {{ hostvars[groups['app'][0]]['app_private_ip'] }}/32 scram-sha-256"
+    state: present
+  notify: Restart PostgreSQL
